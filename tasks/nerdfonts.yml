@@ -1,10 +1,5 @@
 # code: language=ansible
 ---
-- name: Set fonts directory for macOS
-  ansible.builtin.set_fact:
-    fonts_dir: "{{ ansible_facts['env']['HOME'] }}/Library/Fonts"
-  when: ansible_facts['distribution'] == 'MacOSX'
-
 - name: Ensure fonts directory exists
   ansible.builtin.file:
     path: "{{ fonts_dir }}"

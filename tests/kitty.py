@@ -74,6 +74,8 @@ def check_kitty(root: Path, os_family: str) -> None:
     userdir = root / "user with spaces"
     userdir.mkdir()
     config = userdir / ".config/kitty"
+    fonts = userdir / ("Library/Fonts" if os_family == "Darwin" else ".local/share/fonts")
+    meslo = fonts / "MesloLGS NF Regular.ttf"
     install_parent = userdir / ("Applications" if os_family == "Darwin" else ".local")
     app = install_parent / "kitty.app"
     playbook = root / "playbook.yml"
@@ -85,6 +87,7 @@ def check_kitty(root: Path, os_family: str) -> None:
                     "hosts": "localhost",
                     "connection": "local",
                     "gather_facts": False,
+                    "vars_files": [str(repo / "vars/main.yml")],
                     "vars": {
                         "ansible_facts": {
                             "env": {"HOME": str(userdir)},
@@ -138,6 +141,8 @@ def check_kitty(root: Path, os_family: str) -> None:
                 assert subprocess.check_output([str(link)], text=True) == f"{binary} {version}\n"
             assert (config / "theme.conf").readlink() == Path("kitty-themes/themes/Dracula.conf")
             assert (config / "theme.conf").read_text().startswith(f"# {version}\n")
+            if meslo.is_file():
+                expected_config = "symbol_map U+E627 MesloLGS NF\n" + expected_config
             assert (config / "kitty.conf").read_text() == expected_config
             assert (config / "kitty-themes/.git/shallow").is_file()
             if os_family == "Darwin":
@@ -159,8 +164,12 @@ def check_kitty(root: Path, os_family: str) -> None:
     config.mkdir(parents=True)
     (config / "kitty.conf").write_text("font_size 13\n")
     (config / "theme.conf").write_text("old theme\n")
-    run("install, desktop integration, theme selection, and config preservation")
+    run("install and preserve config without mapping an absent font")
     run("normal rerun is idempotent", unchanged=True)
+    fonts.mkdir(parents=True)
+    meslo.touch()
+    run("map the Go gopher once MesloLGS NF is installed")
+    run("Go icon mapping is idempotent", unchanged=True)
     run("installed check mode is idempotent", unchanged=True, check=True)
     release("2")
     run("normal rerun preserves installed binaries and themes", unchanged=True)

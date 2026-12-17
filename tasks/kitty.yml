@@ -118,3 +118,21 @@
     create: true
     mode: "0644"
     backup: true
+
+- name: Check for the role's MesloLGS NF font
+  ansible.builtin.stat:
+    path: "{{ fonts_dir }}/MesloLGS NF Regular.ttf"
+    get_checksum: false
+  register: pimp_my_shell_kitty_meslo
+
+# Some CJK fonts also claim lsd's private-use Go icon. Put the default first
+# so explicit user mappings later in kitty.conf still take precedence.
+- name: Render the lsd Go gopher with MesloLGS NF
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/kitty/kitty.conf"
+    line: symbol_map U+E627 MesloLGS NF
+    insertbefore: BOF
+    create: true
+    mode: "0644"
+    backup: true
+  when: pimp_my_shell_kitty_meslo.stat.exists

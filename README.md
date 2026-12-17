@@ -289,6 +289,12 @@ used regardless of `dark_mode`. Normal reruns retain the installed binaries and
 themes; add `-e upgrade_components=true` to reinstall the latest Kitty release
 and update the themes repository.
 
+When the role's MesloLGS NF font is installed, Kitty uses it for the Go gopher
+that `lsd` prints beside `.go` files. The `symbol_map U+E627 MesloLGS NF` line
+keeps other fonts from supplying a different character at that private-use
+code point. Your regular text font stays the same. To install both components
+together, pass `-e only_kitty=true -e only_nerdfonts=true`.
+
 ## Vim Go tools
 
 The Vim component installs vim-go's 15 helper programs with individual `go install`

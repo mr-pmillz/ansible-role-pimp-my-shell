@@ -127,7 +127,7 @@ pimp_my_shell_darwin_component_packages:
     - pkgconf
 
 # ── Nerd Fonts ────────────────────────────────────────────────────────────
-fonts_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/fonts"
+fonts_dir: "{{ ansible_facts['env']['HOME'] }}/{{ 'Library/Fonts' if ansible_facts['os_family'] == 'Darwin' else '.local/share/fonts' }}"
 meslo_fonts:
   - name: MesloLGS NF Regular.ttf
     url: https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20Regular.ttf
