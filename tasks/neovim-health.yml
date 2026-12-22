@@ -7,7 +7,7 @@
     virtualenv: "{{ ansible_facts['env']['XDG_DATA_HOME'] | default(ansible_facts['env']['HOME'] + '/.local/share', true) }}/nvim/python"
     virtualenv_command: python3 -m venv
   environment:
-    PATH: "{{ '/opt/homebrew/bin:/usr/local/bin:' if ansible_facts['os_family'] == 'Darwin' else '' }}{{ ansible_facts['env']['PATH'] }}"
+    PATH: "{{ pimp_my_shell_path }}"
 
 - name: Check for lazygit
   ansible.builtin.command: lazygit --version
@@ -52,6 +52,8 @@
         dest: "{{ lazygit_dir }}"
         remote_src: true
         creates: "{{ lazygit_dir }}/lazygit"
+      environment:
+        PATH: "{{ pimp_my_shell_path }}"
 
     - name: Verify the installed lazygit release
       ansible.builtin.command: "{{ lazygit_dir }}/lazygit --version"

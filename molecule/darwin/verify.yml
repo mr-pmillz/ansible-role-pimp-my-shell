@@ -22,6 +22,8 @@
             - Library/Fonts/MesloLGS NF Bold Italic.ttf
             - .zshrc
             - .oh-my-zsh/oh-my-zsh.sh
+            - .oh-my-zsh/custom/aliases.zsh
+            - .bashrc
             - .tmux.conf.local
           register: darwin_files
 
@@ -32,6 +34,42 @@
           loop: "{{ darwin_files.results }}"
           loop_control:
             label: "{{ item.item }}"
+
+        - name: Verify the Homebrew CLI tools run
+          ansible.builtin.command: "{{ item }} --version"
+          loop:
+            - lsd
+            - gtar
+            - gsed
+          changed_when: false
+
+        - name: Verify Zsh clipboard and network commands without changing the clipboard
+          ansible.builtin.shell: |
+            set -e
+            source "$HOME/.oh-my-zsh/custom/aliases.zsh"
+            [[ "$aliases[clp]" == pbcopy && $+aliases[ip] == 0 ]]
+            command -v pbcopy
+            command -v ip
+          args:
+            executable: /bin/zsh
+          changed_when: false
+
+        - name: Verify the macOS shell and copy bindings on a private tmux server
+          ansible.builtin.shell: |
+            set -euo pipefail
+            socket="pimp-my-shell-verify-$$-$RANDOM"
+            verify_tmux() { tmux -L "$socket" "$@"; }
+            trap 'verify_tmux kill-server 2>/dev/null || true' EXIT
+            verify_tmux -f /dev/null new-session -d 'sleep 30'
+            verify_tmux source-file "$HOME/.tmux.conf.local"
+            [[ "$(verify_tmux show-options -gv default-shell)" == "$(brew --prefix)/bin/zsh" ]]
+            for key in Enter MouseDragEnd1Pane; do
+              binding=$(verify_tmux list-keys -T copy-mode-vi "$key")
+              [[ "$binding" == *"copy-pipe-and-cancel pbcopy"* ]]
+            done
+          args:
+            executable: /bin/bash
+          changed_when: false
 
         - name: Check that Kitty runs natively
           ansible.builtin.command:

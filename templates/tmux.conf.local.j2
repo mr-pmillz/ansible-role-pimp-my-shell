@@ -149,7 +149,11 @@ tmux_conf_theme_right_separator_sub='|'
 #     - #{username}
 #     - #{username_ssh}
 tmux_conf_theme_status_left=' ❐ #S | ↑#{?uptime_d, #{uptime_d}d,}#{?uptime_h, #{uptime_h}h,}#{?uptime_m, #{uptime_m}m,} '
+{% if ansible_facts['os_family'] == 'Darwin' %}
+tmux_conf_theme_status_right="#{prefix}#{pairing}#{synchronized} , #({{ pimp_my_shell_darwin_addresses }}) , %R , %d %b | #{pane_current_path} | #{hostname} "
+{% else %}
 tmux_conf_theme_status_right="#{prefix}#{pairing}#{synchronized} , tun0: #(ip addr show dev tun0 | grep 'inet6' | awk '{print $2}' | cut -d/ -f1) , eth0: #(ip addr show dev eth0 | grep 'inet[^6]' | awk '{print $2}' | cut -d/ -f1) , wlan0: #(ip addr show dev wlan0 | grep 'inet[^6]' | awk '{print $2}' | cut -d/ -f1) , %R , %d %b | #{pane_current_path} | #{hostname} "
+{% endif %}
 # status left style
 tmux_conf_theme_status_left_fg='#000000,#e4e4e4,#e4e4e4'  # black, white , white
 tmux_conf_theme_status_left_bg='#ffff00,#ff00af,#00afff'  # yellow, pink, white blue
@@ -218,8 +222,6 @@ tmux_conf_theme_clock_style='24'
 # in copy mode, copying selection also copies to the OS clipboard
 #   - true
 #   - false (default)
-# on macOS, this requires installing reattach-to-user-namespace, see README.md
-# on Linux, this requires xsel or xclip
 tmux_conf_copy_to_os_clipboard=true
 # -- user customizations -------------------------------------------------------
 # this is the place to override or undo settings
@@ -267,8 +269,9 @@ bind '"' split-window -c "#{pane_current_path}"
 bind % split-window -h -c "#{pane_current_path}"
 bind c new-window -c "#{pane_current_path}"
 unbind -T copy-mode-vi Enter
-bind-key -T copy-mode-vi Enter send-keys -X copy-pipe-and-cancel "xclip -i -sel p -f | xclip -i -sel c"
-bind-key -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "xclip -i -sel p -f | xclip -i -sel c"
+{% set clipboard = 'pbcopy' if ansible_facts['os_family'] == 'Darwin' else 'xclip -i -sel p -f | xclip -i -sel c' %}
+bind-key -T copy-mode-vi Enter send-keys -X copy-pipe-and-cancel "{{ clipboard }}"
+bind-key -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "{{ clipboard }}"
 set -g activity-action other
 set -g assume-paste-time 1
 set -g base-index 0
@@ -276,7 +279,11 @@ set -g base-index 0
 bind 0 select-window -t :=0
 set -g bell-action any
 set -g default-command ""
+{% if ansible_facts['os_family'] == 'Darwin' %}
+set -g default-shell "{{ pimp_my_shell_homebrew_prefix + '/bin/zsh' if pimp_my_shell_brew_zsh.stat.executable | default(false) else '/bin/zsh' }}"
+{% else %}
 set -g default-shell "/usr/bin/zsh"
+{% endif %}
 set -g destroy-unattached off
 set -g detach-on-destroy on
 set -g display-panes-active-colour red
@@ -299,7 +306,6 @@ set -g status on
 set -g status-interval 10
 ##set -g status-justify left
 #set -g status-keys emacs
-#set -g status-right "#(ip addr show dev eth0 | grep 'inet[^6]' | awk '{print $2}' | cut -d/ -f1)"
 #set -g status-left "[#S] "
 #set -g status-left-length 10
 #set -g status-left-style default

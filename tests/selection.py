@@ -20,8 +20,8 @@ def check_selection(root: Path) -> None:
         shutil.copytree(repo / directory, role / directory)
     (role / "tasks").mkdir()
     shutil.copy2(repo / "tasks/main.yml", role / "tasks/main.yml")
-    (role / "files").mkdir()
-    shutil.copy2(repo / "files/.bashrc", role / "files/.bashrc")
+    (role / "templates").mkdir()
+    shutil.copy2(repo / "templates/bashrc.j2", role / "templates/bashrc.j2")
     (roles / "gantsign.oh-my-zsh/tasks").mkdir(parents=True)
     dependency = [
         {

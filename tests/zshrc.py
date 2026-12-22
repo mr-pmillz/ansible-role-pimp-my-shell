@@ -19,7 +19,7 @@ SECRET = "fixture-only-secret-not-for-ansible-output"
 def check_zshrc(root: Path) -> None:
     repo = Path(__file__).resolve().parents[1]
     role = root / "roles/zsh_merge"
-    for directory in ("defaults", "templates", "files/zsh"):
+    for directory in ("defaults", "vars", "templates", "files/zsh"):
         shutil.copytree(repo / directory, role / directory)
     (role / "tasks").mkdir()
     shutil.copy2(repo / "tasks/zshrc.yml", role / "tasks/main.yml")
@@ -37,7 +37,9 @@ def check_zshrc(root: Path) -> None:
                 "ansible_facts": {
                     "env": {"HOME": str(userdir)},
                     "distribution": "MacOSX",
+                    "os_family": "Darwin",
                 },
+                "pimp_my_shell_arch": "arm64",
                 "pimp_my_shell_components": ["zsh"],
             },
         }
@@ -189,6 +191,7 @@ fi
 path=("${path[@]}" "$PIMP_TEST_HOME/.local/bin")
 source "$PIMP_TEST_HOME/runtime.zsh"
 (( ${path[(Ie)$PIMP_TEST_HOME/.local/bin]} < ${path[(Ie)/usr/bin]} ))
+(( ${path[(Ie)/opt/homebrew/bin]} && ${path[(Ie)/opt/homebrew/bin]} < ${path[(Ie)/usr/bin]} ))
 [[ "$CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN" == 1 ]]
 [[ "$CLAUDE_CODE_DISABLE_MOUSE_CLICKS" == 1 ]]
 [[ "$TERM" == fixture-term ]]

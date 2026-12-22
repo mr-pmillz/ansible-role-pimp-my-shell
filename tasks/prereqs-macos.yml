@@ -1,11 +1,5 @@
 # code: language=ansible
 ---
-# Homebrew lives under /opt/homebrew on Apple Silicon (arm64) and
-# /usr/local on Intel (amd64); pimp_my_shell_arch is normalized in main.yml.
-- name: Set Homebrew prefix for detected architecture
-  ansible.builtin.set_fact:
-    pimp_my_shell_homebrew_prefix: "{{ '/opt/homebrew' if pimp_my_shell_arch == 'arm64' else '/usr/local' }}"
-
 - name: Check for Homebrew at the architecture-specific prefix
   ansible.builtin.stat:
     path: "{{ pimp_my_shell_homebrew_prefix }}/bin/brew"

@@ -13,7 +13,7 @@ Supported: Ubuntu, Debian, Linux Mint, Kali, Parrot, macOS — amd64 and arm64, 
 - **Platform gate first**: `tasks/main.yml` asserts distribution ∈ `pimp_my_shell_supported_distributions` and arch ∈ {amd64, arm64} before anything runs.
 - **Prerequisites are self-satisfied**: `tasks/prereqs-debian.yml` (apt, become) / `tasks/prereqs-macos.yml` (Homebrew, no become). The package list is computed from the selected components via `map('extract', pimp_my_shell_<os>_component_packages)` — only what the run needs gets installed. Toggle with `install_prerequisites`.
 - **oh-my-zsh** comes from the `gantsign.oh-my-zsh` meta dependency on Linux only when zsh is selected (see `meta/main.yml`, skipped on Darwin) and from the official installer script on macOS. The `oh_my_zsh_*` defaults are shared with the gantsign role by design — do not rename them.
-- **macOS Homebrew prefix** is arch-derived: `/opt/homebrew` (arm64) vs `/usr/local` (amd64), in `tasks/prereqs-macos.yml`. The role fails with a clear message if brew is missing; it never installs Homebrew itself.
+- **macOS Homebrew prefix** comes from `vars/main.yml` and resolves to `/opt/homebrew` (arm64) or `/usr/local` (amd64) even when prerequisites are disabled. The role never installs Homebrew itself.
 
 ### Selective installation
 
@@ -50,7 +50,7 @@ Molecule Dockerfiles are deliberately minimal (python3/sudo/desktop terminal onl
 
 ## Gotchas
 
-- `.bashrc` is a static copy (not templated), so `dark_mode` has no effect on bash sessions.
+- Bash, Zsh aliases, and tmux use platform-specific settings in shared templates. `tests/platform_configs.py` renders both variants. Bash ignores `dark_mode`.
 - `only_*` flags are independent, not dependency-resolved: `only_vim` won't pull in `nerdfonts`; `only_zsh` still assumes oh-my-zsh exists (meta dep on Linux / bootstrap on macOS provides it).
 - The gantsign.oh-my-zsh meta dependency uses the same zsh selection gate as the parent and forces every user's `write_zshrc` false. The macOS installer uses `--keep-zshrc`. `tasks/zshrc.yml` backs up and merges a single marked block, preserves existing content and permissions, validates syntax, and suppresses secrets in logs/diffs. Keep user additions outside the markers. `tests/zshrc.py` exercises preservation, updates, startup, and backups.
 - The Xvfb tasks fire-and-forget (`async: 10, poll: 0`); on real desktops the `dbus-run-session -- dconf load` works headlessly regardless.

@@ -23,6 +23,16 @@ pimp_my_shell_arch_map:
   aarch64: arm64
   arm64: arm64
 
+# Shell configuration also needs the prefix when install_prerequisites is off.
+pimp_my_shell_homebrew_prefix: "{{ '/opt/homebrew' if pimp_my_shell_arch == 'arm64' else '/usr/local' }}"
+pimp_my_shell_path: >-
+  {{ (pimp_my_shell_homebrew_prefix + '/bin:' if ansible_facts['os_family'] == 'Darwin' else '')
+     + ansible_facts['env']['PATH'] }}
+
+# Show assigned IPv4 addresses, including VPNs, without assuming interface names.
+pimp_my_shell_darwin_addresses: >-
+  ifconfig | awk '/^[^[:space:]]/ {iface=$1} /^[[:space:]]+inet / && iface !~ /^lo/ {print iface, $2}' | paste -sd ' ' -
+
 # ── Selective installation (driven by the only_* flags in defaults/main.yml) ──
 # Every component this role can configure, in execution order.
 pimp_my_shell_all_components:
@@ -75,8 +85,8 @@ pimp_my_shell_debian_component_packages:
     - zsh
   tmux:
     - tmux
-  cli_tools:
-    - bat
+  # The bundled Zsh `l` alias uses lsd. Some other apt releases lack it.
+  cli_tools: "{{ ['bat'] + (['lsd'] if ansible_facts['distribution'] == 'Linux Mint' else []) }}"
   vim:
     - build-essential
     - cmake
@@ -110,16 +120,28 @@ pimp_my_shell_darwin_component_packages:
     - git
   zsh:
     - zsh
+    - iproute2mac
   tmux:
     - tmux
   cli_tools:
     - bat
+    - lsd
+    - gnu-tar
+    - gnu-sed
+  # Either editor can download Go. Ansible unarchive needs gtar even
+  # when the CLI tools component is skipped.
   vim:
     - cmake
+    - gnu-tar
+    - python
     - vim
   neovim:
+    # highlight.sh tracks the tee process with $!, which needs Bash 4.4+.
+    - bash
+    - gnu-tar
     - neovim
     - python
+    - python-packaging
     - sqlite
     - node
     - ripgrep

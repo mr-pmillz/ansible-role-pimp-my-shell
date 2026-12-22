@@ -6,10 +6,17 @@
   vars_files:
     - ../../defaults/main.yml
   tasks:
+    - name: Verify the apt-installed lsd supports the Zsh l alias on Linux Mint
+      ansible.builtin.command: /usr/bin/lsd -al --group-dirs first /usr/bin/lsd
+      changed_when: false
+      when: ansible_facts['distribution'] == 'Linux Mint'
+
     # Facts must be gathered before constructing a PATH from the target home.
     - name: Verify editors with the provisioned tool paths
       environment:
-        PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['HOME'] }}/.cargo/bin:{{ ansible_facts['env']['PATH'] }}"
+        PATH: >-
+          {{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['HOME'] }}/.cargo/bin:{{
+             '/opt/homebrew/bin:/usr/local/bin:' if ansible_facts['os_family'] == 'Darwin' else '' }}{{ ansible_facts['env']['PATH'] }}
         CARGO_BUILD_JOBS: "2"
         TREESITTER_JOBS: "2"
       block:

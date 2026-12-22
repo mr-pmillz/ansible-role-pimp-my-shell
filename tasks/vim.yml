@@ -84,7 +84,7 @@
     git submodule update --init --recursive
     python3 install.py --all || true
   environment:
-    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}:/usr/local/go/bin:/opt/homebrew/bin:/usr/local/bin"
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ pimp_my_shell_path }}:/usr/local/go/bin:/opt/homebrew/bin:/usr/local/bin"
   changed_when: true
   when: >-
     not vim_you_complete_me_is_installed.stat.exists or

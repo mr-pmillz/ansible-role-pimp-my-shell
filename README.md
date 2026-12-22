@@ -9,7 +9,7 @@ Pimp your terminal on Linux and macOS. This role configures:
 - **tmux** — [oh-my-tmux](https://github.com/gpakosz/.tmux) plus [TPM](https://github.com/tmux-plugins/tpm) with plugins pre-installed
 - **Vim** — [awesome-vimrc](https://github.com/amix/vimrc) with YouCompleteMe, vim-go, vim-airline, fzf.vim, and the existing `dark_mode`-aware configuration
 - **Neovim** — [LazyVim](https://www.lazyvim.org/) with the customized [my-nvim](https://github.com/ImpostorKeanu/my-nvim) configuration, the default Tokyo Night colorscheme, language extras, and all supported Tree-sitter highlighters
-- **CLI tools** — [bat](https://github.com/sharkdp/bat) config and [fzf](https://github.com/junegunn/fzf) installed from git
+- **CLI tools** — [bat](https://github.com/sharkdp/bat) config, [fzf](https://github.com/junegunn/fzf) installed from git, and [lsd](https://github.com/lsd-rs/lsd) for the Zsh `l` alias via apt on Linux Mint and Homebrew on macOS
 - **Boot console** — UTF-8 charmap so powerlevel10k glyphs render on the Linux boot console
 - **Kitty** — the official binary installer, Linux desktop integration, and the Dracula theme from [kitty-themes](https://github.com/dexpota/kitty-themes)
 - **Terminal profiles** — GNOME Terminal (Ubuntu/Debian/Mint), XFCE Terminal (Kali), MATE Terminal (Parrot), and Terminal.app (macOS), light or dark
@@ -26,6 +26,18 @@ Pimp your terminal on Linux and macOS. This role configures:
 | macOS (13+) | amd64 (Intel), arm64 (Apple Silicon) |
 
 The CPU architecture is detected dynamically from `ansible_facts['architecture']` and normalized to `amd64`/`arm64`; unsupported distributions or architectures fail fast with a clear message. On macOS the Homebrew prefix is selected per-architecture (`/opt/homebrew` on Apple Silicon, `/usr/local` on Intel). Neovim and Tree-sitter compile for the host architecture on Linux; macOS uses Homebrew Neovim.
+
+### macOS shell and tmux behavior
+
+- Zsh's `clp` alias and tmux's Enter and mouse copy bindings use `pbcopy`.
+  The Zsh component installs `iproute2mac` for the `ip` command. The tmux status
+  bar and Bash prompt use `ifconfig` to show non-loopback IPv4 addresses, including VPNs.
+- tmux uses Homebrew Zsh when installed and falls back to `/bin/zsh` otherwise.
+  The role leaves the macOS login shell unchanged.
+- The CLI tools component installs GNU tar and GNU sed as `gtar` and `gsed`.
+  The system `tar` and `sed` commands keep their usual behavior. Either editor
+  also pulls in GNU tar to extract downloaded archives. Neovim uses Homebrew
+  Bash for the highlighting installer.
 
 ## Requirements
 
@@ -198,7 +210,7 @@ By default every component runs. Setting any `only_*` flag narrows the run to ju
 | `only_zsh` | oh-my-zsh plugins, powerlevel10k, `~/.zshrc` |
 | `only_console_setup` | UTF-8 boot console charmap (Linux) |
 | `only_tmux` | oh-my-tmux, TPM plugins, `~/.tmux.conf.local` |
-| `only_cli_tools` | bat config and fzf |
+| `only_cli_tools` | bat and fzf, plus lsd on Mint/macOS and GNU tar and sed on macOS |
 | `only_neovim` | Neovim, LazyVim, Go, Rust/Cargo, fzf, plugins, and Tree-sitter highlighters |
 | `only_vim` | Existing awesome-vimrc setup, Vim plugins, and `~/.vimrc` |
 | `only_bashrc` | `~/.bashrc` |
@@ -674,8 +686,8 @@ lint passes; a Linux distro failure does not cancel the other distro jobs.
 
 Each job runs the full role and verifies the editors, template highlighting,
 fuzzy pickers, Python provider, SQLite, and repeated highlighting setup. The
-Darwin scenario also verifies Kitty, fonts, shell configuration files, and
-Terminal.app profiles. Parser and Cargo builds use two workers in these scenarios
+Darwin scenario also verifies Kitty, fonts, Homebrew CLI tools, Zsh aliases,
+tmux shell and copy bindings, and Terminal.app profiles. Parser and Cargo builds use two workers in these scenarios
 to leave resources available for the CI runner.
 
 To run linting and the Linux container tests locally:
@@ -699,6 +711,7 @@ python tests/upgrades.py
 python tests/selection.py
 python tests/molecule_verify.py  # Check verifier startup without cached facts.
 python tests/zshrc.py  # Requires zsh; uses temporary files and a mock SSH agent.
+python tests/platform_configs.py  # Render Linux and macOS configs in temporary homes.
 python tests/kitty.py
 python tests/fzf.py
 python tests/go.py

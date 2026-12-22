@@ -28,10 +28,17 @@
   loop:
     - src: "{{ role_path }}/files/zsh/.p10k.zsh"
       dest: "{{ ansible_facts['env']['HOME'] }}/.p10k.zsh"
-    - src: "{{ role_path }}/files/zsh/aliases.zsh"
-      dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/aliases.zsh"
     - src: "{{ role_path }}/files/zsh/man-pages.zsh"
       dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/man-pages.zsh"
+
+- name: Render platform-specific Zsh aliases
+  ansible.builtin.template:
+    src: aliases.zsh.j2
+    dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/aliases.zsh"
+    owner: "{{ ansible_facts['user_id'] }}"
+    group: "{{ ansible_facts['user_gid'] }}"
+    mode: "0644"
+    validate: zsh -f -n %s
 
 - name: Merge .zshrc configuration
   ansible.builtin.include_tasks: zshrc.yml
